@@ -88,3 +88,27 @@ query II
 EXPLAIN SELECT * FROM t WHERE list_contains([1, NULL, 2], a)
 ----
 physical_plan	<!REGEX>:.*EMPTY_RESULT.*
+
+# A NULL list keeps a volatile or throwing probe (#30310)
+statement ok
+CREATE SEQUENCE contains_seq;
+
+query I
+SELECT list_contains(NULL::INTEGER[], nextval('contains_seq')) FROM range(3);
+----
+NULL
+NULL
+NULL
+
+query I
+SELECT currval('contains_seq');
+----
+3
+
+statement ok
+CREATE TABLE contains_strs AS SELECT 'x' AS s;
+
+statement error
+SELECT list_contains(NULL::INTEGER[], CAST(s AS INTEGER)) FROM contains_strs;
+----
+Conversion Error
